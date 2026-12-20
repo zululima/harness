@@ -1,10 +1,11 @@
-# Harness
+<p align="center">
+  <img src="src/assets/readme-banner.png" width="520" alt="Harness: a window for Claude Code on your own Claude plan, with chats that keep running, approvals as buttons and the weekly limits">
+</p>
 
 Harness is a window for [Claude Code](https://code.claude.com/docs) on your own Claude plan. A
 background service on each computer runs the unmodified Claude Code and keeps its chats going
-when the window is closed. The apps connect to that service: they show a chat as it streams,
-ask for your approvals and answers with buttons, and show the plan's weekly limits. Harness
-holds no login of its own: the login stays in Claude Code.
+when the window is closed. The apps show a chat as it streams, ask for approvals with buttons
+and show the plan's weekly limits. The login stays in Claude Code.
 
 | Part | Where | State |
 | --- | --- | --- |

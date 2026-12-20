@@ -19,7 +19,8 @@ Paths are given from the repository's root. `cargo` on the Mac needs
   -configuration Release -derivedDataPath build CODE_SIGN_STYLE=Manual
   CODE_SIGN_IDENTITY=<identity> DEVELOPMENT_TEAM=<team> build`. The identity and team stay out
   of the repository.
-- The icon: `swift src/apple/scripts/draw-icon.swift` rewrites every size.
+- The icon: `swift src/apple/scripts/draw-icon.swift` rewrites every size. After it,
+  `swift src/assets/make-images.swift` redraws the README banner and the social preview card.
 
 ## Install on the Mac
 
