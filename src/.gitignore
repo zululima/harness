@@ -1,0 +1,5 @@
+daemon/target/
+apple/build/
+apple/*.xcodeproj/
+apple/HarnessKit/.build/
+.DS_Store

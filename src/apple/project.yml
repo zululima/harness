@@ -1,0 +1,50 @@
+name: Harness
+options:
+  bundleIdPrefix: io.github.zululima.harness
+  deploymentTarget:
+    macOS: "15.0"
+  xcodeVersion: "27.0"
+  createIntermediateGroups: true
+packages:
+  HarnessKit:
+    path: HarnessKit
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "6.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  Harness:
+    type: application
+    platform: macOS
+    sources:
+      - path: Harness
+      # The background service, built first with cargo, rides inside the app.
+      - path: ../daemon/target/release/harnessd
+        buildPhase:
+          copyFiles:
+            destination: executables
+        attributes: [CodeSignOnCopy]
+    dependencies:
+      - package: HarnessKit
+    settings:
+      base:
+        PRODUCT_NAME: Harness
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.zululima.harness.mac
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Harness
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_HARDENED_RUNTIME: YES
+schemes:
+  Harness:
+    build:
+      targets:
+        Harness: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - package: HarnessKit/HarnessKitTests

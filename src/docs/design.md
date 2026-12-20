@@ -1,0 +1,107 @@
+# Design
+
+## The parts
+
+- **The service**, `harnessd` (`src/daemon`), runs on each computer from login on. For each
+  active chat it runs one Claude Code process, the installed `claude` unmodified, talks to it in
+  JSON lines over stdin and stdout, and stores everything a chat said. Claude Code stays signed
+  in on the user's plan as it is in the terminal, and loads the user's settings, hooks, skills
+  and MCP servers.
+- **The apps** hold no chat state of their own. They connect to the service over a WebSocket,
+  read a chat's stored events and follow the new ones. The Mac app is `src/apple/Harness`, and
+  the code it will share with the iPhone app is the Swift package `src/apple/HarnessKit`.
+
+## How the service starts Claude Code
+
+```text
+claude -p --input-format stream-json --output-format stream-json --verbose
+  --include-partial-messages --permission-prompt-tool stdio
+  --mcp-config <chat folder>/mcp.json --append-system-prompt <note>
+  [--model <id>] [--effort <level>] [--permission-mode <mode>] [--chrome] [--resume <id>]
+```
+
+It runs in the chat's folder with the PATH of a login shell. `--permission-prompt-tool stdio`
+makes Claude Code send each approval as a `control_request` of subtype `can_use_tool`, which the
+service stores, hands to the apps and answers with `allow` or `deny`. The MCP config names one
+server, `harnessd mcp-ask`, whose tool `ask` puts a question with options to the user through
+the service's `POST /ask`. A process idle for 30 minutes is stopped, and the next message starts
+it again with `--resume` and the conversation id Claude Code gave.
+
+The plan's weekly limits come from `/usage` sent to a short-lived process started with
+`--safe-mode --no-session-persistence --model haiku`, which answers without a model request.
+The same process gives the list of models.
+
+## What the service keeps
+
+In its data folder, `~/Library/Application Support/harness` on macOS and
+`$XDG_DATA_HOME/harness` or `~/.local/share/harness` on Linux, or the folder
+`HARNESS_DATA_DIR` names:
+
+- `token`: the secret every request carries, readable by its owner only.
+- `daemon.json`: the port, the token, the process id and the version of the running service,
+  readable by its owner only. The apps and `harnessd client` find the service through it.
+- `sessions/<id>/meta.json`, `events.jsonl` and `mcp.json`: a chat's settings, its events one
+  per line, and its MCP config.
+- `harnessd.log`.
+
+Claude Code keeps its own transcript of each conversation under `~/.claude/projects`.
+
+## The service's address
+
+It listens on 127.0.0.1, on the port `HARNESS_PORT` names or 47615 (0 picks a free one).
+
+- `GET /health`, no token: `{ok, name: "harnessd", version, exe, started}`.
+- `GET /ws` with `Authorization: Bearer <token>`: the WebSocket below.
+- `POST /ask` with the token: used by `harnessd mcp-ask`, answers once the user has.
+
+## Messages on the WebSocket
+
+All are JSON text frames. The service opens with
+`{"hello": {version, home, sessions, models, usage}}`.
+
+A request is `{"id": n, "op": "...", ...}` and gets `{"reply": n, "ok": true, ...}` or
+`{"reply": n, "ok": false, "error": "..."}`.
+
+| op | fields | reply |
+| --- | --- | --- |
+| `list` | | `sessions` |
+| `create` | `cwd`, and optionally `title`, `model`, `effort`, `mode`, `chrome` | `session` |
+| `history` | `session`, and optionally `after` (a seq) or `tail` (a count) | `events` |
+| `send` | `session`, `text` | |
+| `permission` | `session`, `request_id`, `behavior` (`allow` or `deny`), optionally `message`, `always` | |
+| `answer` | `session`, `ask_id`, `answer` | |
+| `interrupt` | `session`: stops the turn | |
+| `stop` | `session`: stops the Claude Code process | |
+| `update` | `session`, and any of `title`, `model`, `mode`, `effort`, `chrome` | `session` |
+| `delete` | `session` | |
+| `usage` | optionally `force` | `usage`, `refreshing` |
+
+A session is `{id, title, cwd, model, effort, mode, chrome, claude_session, created, updated,
+state}`. An empty `model`, `effort` or `mode` means Claude Code's own default, and `state` is
+`idle`, `running` or `waiting`, the last while an approval or a question waits for the user.
+
+The service sends these on its own:
+
+| message | when |
+| --- | --- |
+| `{"event": {seq, ts, session, kind, body}}` | an event was stored |
+| `{"delta": {session, body}}` | a piece of a streaming reply, not stored |
+| `{"session": meta}` | a chat was created or changed |
+| `{"deleted": id}` | a chat was deleted |
+| `{"usage": {at, limits, extra_usage}}`, `{"usage_error": text}` | the limits were read |
+| `{"models": [...]}` | the list of models changed |
+| `{"rate_limit": ...}` | Claude Code reported a rate limit |
+| `{"lagged": true}` | this client missed messages and should read `history` again |
+
+An event's `kind` is `user` (`{text}`), `claude` (a line Claude Code printed: `assistant`,
+`user` with tool results, `system`, `result`), `permission`, `permission_answer`, `question`,
+`question_answer`, `state` or `notice`. A `claude` body whose `parent_tool_use_id` is not null
+comes from a subagent.
+
+## Known gaps
+
+- A service killed outright, with SIGKILL, leaves its Claude Code processes running until they
+  end by themselves. A SIGTERM stops them first.
+- The user's Stop hooks run in a Harness chat as in any Claude Code session. Hooks written for
+  the Claude desktop app, such as one that asks for its next-step box, send a turn back for
+  something Harness does not have.

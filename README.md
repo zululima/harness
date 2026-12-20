@@ -1,0 +1,17 @@
+# Harness
+
+Harness is a window for [Claude Code](https://code.claude.com/docs) on your own Claude plan. A
+background service on each computer runs the unmodified Claude Code and keeps its chats going
+when the window is closed. The apps connect to that service: they show a chat as it streams,
+ask for your approvals and answers with buttons, and show the plan's weekly limits. Harness
+holds no login of its own: the login stays in Claude Code.
+
+| Part | Where | State |
+| --- | --- | --- |
+| The service, `harnessd`, in Rust | `src/daemon` | runs on macOS, written for Linux too |
+| The Mac app, in Swift | `src/apple` | works |
+| The Linux app for KDE, in C++ and Qt 6 | `src/linux` | not started |
+| The iPhone app, a remote for the computers | `src/apple` | not started |
+
+[Installing](src/installing.md), [design](src/docs/design.md), [building](src/CLAUDE.md). The
+code is under [AGPL-3.0-or-later](LICENSE), the rest under [CC BY-SA 4.0](LICENSE-PROSE).
