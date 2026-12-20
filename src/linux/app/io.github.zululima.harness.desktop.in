@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Harness
+GenericName=Claude Code chats
+Comment=Chats with Claude Code on this computer, run by the Harness service
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/harness
+Icon=io.github.zululima.harness
+Terminal=false
+Categories=Development;Qt;KDE;
+StartupWMClass=io.github.zululima.harness

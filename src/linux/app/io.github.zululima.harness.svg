@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The icon of src/apple/scripts/draw-icon.swift: three straps meeting in a ring. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c385c"/>
+      <stop offset="1" stop-color="#111628"/>
+    </linearGradient>
+    <clipPath id="tile">
+      <rect x="48" y="48" width="928" height="928" rx="209"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <g transform="translate(48 48) scale(0.90625)">
+      <rect width="1024" height="1024" fill="url(#night)"/>
+      <g stroke="#ece8de" stroke-width="92" fill="none">
+        <path d="M512 484 80 14"/>
+        <path d="M512 484 944 14"/>
+        <path d="M512 484 512 1064"/>
+      </g>
+      <circle cx="512" cy="484" r="150" fill="#111628" stroke="#f08a3e" stroke-width="64"/>
+    </g>
+  </g>
+</svg>

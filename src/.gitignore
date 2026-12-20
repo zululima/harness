@@ -2,4 +2,6 @@ daemon/target/
 apple/build/
 apple/*.xcodeproj/
 apple/HarnessKit/.build/
+linux/build/
+linux/build-release/
 .DS_Store

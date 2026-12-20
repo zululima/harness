@@ -9,7 +9,8 @@
   and MCP servers.
 - **The apps** hold no chat state of their own. They connect to the service over a WebSocket,
   read a chat's stored events and follow the new ones. The Mac app is `src/apple/Harness`, and
-  the code it will share with the iPhone app is the Swift package `src/apple/HarnessKit`.
+  the code it will share with the iPhone app is the Swift package `src/apple/HarnessKit`. The
+  Linux app for KDE is `src/linux`, in C++ and Qt 6 with Kirigami.
 
 ## How the service starts Claude Code
 
