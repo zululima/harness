@@ -153,17 +153,23 @@ struct ChatView: View {
     var store: Store
     var session: SessionMeta
     @State private var draft = ""
+    @State private var shown = 300
 
     var body: some View {
         let transcript = store.transcript(session.id)
         VStack(spacing: 0) {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 14) {
-                    ForEach(transcript.rows) { row in
+                // Not lazy: a lazy stack guesses the height of rows it has not drawn, and the
+                // guess left the end of a reopened chat, its approval buttons, out of reach.
+                VStack(alignment: .leading, spacing: 14) {
+                    if transcript.rows.count > shown {
+                        Button("Show earlier messages") { shown += 300 }.buttonStyle(.link)
+                    }
+                    ForEach(transcript.rows.suffix(shown)) { row in
                         RowView(row: row, store: store, session: session.id)
                     }
                     if !transcript.live.isEmpty {
-                        BlocksView(blocks: Markdown.parse(transcript.live))
+                        BlocksView(blocks: Markdown.parse(transcript.live), selectable: false)
                     } else if session.state == "running" {
                         HStack(spacing: 8) {
                             ProgressView().controlSize(.small)

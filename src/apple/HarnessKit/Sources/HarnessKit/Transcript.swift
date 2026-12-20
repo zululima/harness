@@ -50,6 +50,11 @@ public final class Transcript {
     public private(set) var thinking = false
     public internal(set) var loaded = false
 
+    // Laying out a long text at every delta left the window about a minute behind a
+    // 400-line reply, so deltas gather here and `live` takes them a few times a second.
+    @ObservationIgnored private var written = ""
+    @ObservationIgnored private var redraw: Task<Void, Never>?
+
     var lastSeq = 0
     var pending: [Event] = []
     private var index: [String: Int] = [:]
@@ -96,7 +101,7 @@ public final class Transcript {
             add("e\(event.seq)", .notice(body["text"].string ?? ""))
         case "state":
             if body["state"].string == "idle" {
-                live = ""
+                clearLive()
                 thinking = false
             }
         default:
@@ -109,16 +114,34 @@ public final class Transcript {
         let event = body["event"]
         switch event["type"].string {
         case "content_block_start":
-            live = ""
+            clearLive()
             thinking = event["content_block"]["type"].string == "thinking"
         case "content_block_delta":
             if let text = event["delta"]["text"].string, event["delta"]["type"].string == "text_delta" {
-                thinking = false
-                live += text
+                if thinking { thinking = false }
+                written += text
+                if live.isEmpty {
+                    live = written
+                } else if redraw == nil {
+                    let wait = 60 + written.utf8.count / 80
+                    redraw = Task { [weak self] in
+                        try? await Task.sleep(for: .milliseconds(wait))
+                        guard let self, !Task.isCancelled else { return }
+                        self.redraw = nil
+                        self.live = self.written
+                    }
+                }
             }
         default:
             break
         }
+    }
+
+    private func clearLive() {
+        redraw?.cancel()
+        redraw = nil
+        written = ""
+        if !live.isEmpty { live = "" }
     }
 
     private func claude(_ body: JSON, seq: Int) {
@@ -126,7 +149,7 @@ public final class Transcript {
         guard body["parent_tool_use_id"].isNull else { return }
         switch body["type"].string {
         case "assistant":
-            live = ""
+            clearLive()
             for (n, block) in body["message"]["content"].array.enumerated() {
                 switch block["type"].string {
                 case "text":
@@ -161,13 +184,15 @@ public final class Transcript {
                         }
                     }
                 case "text":
-                    add("e\(seq).\(n)", .notice(block["text"].string ?? ""))
+                    // The result that follows an interrupt already adds "Stopped."
+                    let text = block["text"].string ?? ""
+                    if !text.hasPrefix("[Request interrupted") { add("e\(seq).\(n)", .notice(text)) }
                 default:
                     break
                 }
             }
         case "result":
-            live = ""
+            clearLive()
             thinking = false
             if body["is_error"].bool == true {
                 let stopped = body["terminal_reason"].string?.hasPrefix("aborted") ?? false
@@ -197,8 +222,12 @@ public final class Transcript {
             let parts = name.dropFirst(5).components(separatedBy: "__")
             title = parts.count > 1 ? "\(parts[0]): \(parts.dropFirst().joined(separator: " "))" : name
         }
-        let detail = keys.lazy.compactMap { input[$0].string }.first
+        var detail = keys.lazy.compactMap { input[$0].string }.first
             ?? (input.object.isEmpty ? "" : input.text())
+        if let content = input["content"].string { detail += "\n\n" + content }
+        if let old = input["old_string"].string, let new = input["new_string"].string {
+            detail += "\n\nReplace:\n\(old)\n\nWith:\n\(new)"
+        }
         return ToolCall(name: title, detail: String(detail.prefix(2000)))
     }
 }

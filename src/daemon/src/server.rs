@@ -77,15 +77,21 @@ async fn serve() -> Result<(), String> {
     // The first read of the limits also brings the model list, before any chat has started.
     tokio::spawn(crate::usage::refresh(app.clone()));
 
-    // The app compares these with its own copy of this program, to restart an older one.
+    // The app compares these with its own copy of this program, to restart an older one, which it
+    // puts off while `busy` counts a chat that is running or waiting for an answer.
     let health = json!({
         "ok": true, "name": "harnessd", "version": env!("CARGO_PKG_VERSION"),
         "exe": app.exe.to_string_lossy(), "started": now_ms(),
     });
+    let counted = app.clone();
     let router = Router::new()
         .route("/health", get(move || {
-            let health = health.clone();
-            async move { Json(health) }
+            let mut health = health.clone();
+            let app = counted.clone();
+            async move {
+                health["busy"] = json!(app.list().await.iter().filter(|meta| meta.state != "idle").count());
+                Json(health)
+            }
         }))
         .route("/ws", get(upgrade))
         .route("/ask", post(ask))

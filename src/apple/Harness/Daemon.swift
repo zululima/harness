@@ -17,6 +17,7 @@ enum Daemon {
         var endpoint: Endpoint
         var exe: String
         var started: Double
+        var busy: Int
     }
 
     @Sendable static func endpoint() async throws -> Endpoint {
@@ -30,6 +31,8 @@ enum Daemon {
         if let found, found.exe == bundled.path, found.started >= changed.timeIntervalSince1970 * 1000 {
             return found.endpoint
         }
+        // A restart ends every running chat's turn, so an older service stays until they are done.
+        if let found, found.busy > 0 { return found.endpoint }
 
         let before = Date().timeIntervalSince1970 * 1000
         let install = Process()
@@ -60,6 +63,6 @@ enum Daemon {
         else { return nil }
         return Running(
             endpoint: Endpoint(url: socket, token: token), exe: answer["exe"].string ?? "",
-            started: answer["started"].double ?? 0)
+            started: answer["started"].double ?? 0, busy: answer["busy"].int ?? 0)
     }
 }

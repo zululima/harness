@@ -50,7 +50,8 @@ Claude Code keeps its own transcript of each conversation under `~/.claude/proje
 
 It listens on 127.0.0.1, on the port `HARNESS_PORT` names or 47615 (0 picks a free one).
 
-- `GET /health`, no token: `{ok, name: "harnessd", version, exe, started}`.
+- `GET /health`, no token: `{ok, name: "harnessd", version, exe, started, busy}`, where `busy`
+  counts the chats that are running or waiting for an answer.
 - `GET /ws` with `Authorization: Bearer <token>`: the WebSocket below.
 - `POST /ask` with the token: used by `harnessd mcp-ask`, answers once the user has.
 

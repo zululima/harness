@@ -25,7 +25,8 @@ Paths are given from the repository's root. `cargo` on the Mac needs
 
 `ditto src/apple/build/Build/Products/Release/Harness.app /Applications/Harness.app`. The app,
 opened from `/Applications`, restarts the service when the copy inside it is newer than the one
-running; `/Applications/Harness.app/Contents/MacOS/harnessd install-service` does the same with no
+running and no chat is running or waiting for an answer;
+`/Applications/Harness.app/Contents/MacOS/harnessd install-service` restarts it at once, with no
 window.
 
 ## Testing the service by hand

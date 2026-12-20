@@ -32,20 +32,26 @@ struct RowView: View {
 
 public struct BlocksView: View {
     var blocks: [Block]
+    // Off for the reply still being written, which is laid out again at every redraw.
+    var selectable: Bool
 
-    public init(blocks: [Block]) { self.blocks = blocks }
+    public init(blocks: [Block], selectable: Bool = true) {
+        self.blocks = blocks
+        self.selectable = selectable
+    }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
                 switch block {
                 case .text(let text):
-                    Text(text).lineSpacing(3).textSelection(.enabled)
+                    Text(text).lineSpacing(3).modifier(Selectable(on: selectable))
                 case .heading(let text):
-                    Text(text).font(.headline).padding(.top, 4).textSelection(.enabled)
+                    Text(text).font(.headline).padding(.top, 4).modifier(Selectable(on: selectable))
                 case .code(let code):
                     ScrollView(.horizontal, showsIndicators: false) {
-                        Text(code).font(.system(.callout, design: .monospaced)).textSelection(.enabled).padding(10)
+                        Text(code).font(.system(.callout, design: .monospaced))
+                            .modifier(Selectable(on: selectable)).padding(10)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
@@ -53,6 +59,14 @@ public struct BlocksView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct Selectable: ViewModifier {
+    var on: Bool
+
+    func body(content: Content) -> some View {
+        if on { content.textSelection(.enabled) } else { content }
     }
 }
 
@@ -115,8 +129,8 @@ public struct PermissionCard: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             Label("Claude wants to use \(ask.tool)", systemImage: "hand.raised.fill").font(.headline)
-            if !ask.note.isEmpty { Text(ask.note).foregroundStyle(.secondary) }
-            if !ask.detail.isEmpty {
+            if !ask.note.isEmpty, !ask.detail.hasPrefix(ask.note) { Text(ask.note).foregroundStyle(.secondary) }
+            if !ask.detail.isEmpty, ask.answer == nil {
                 Text(ask.detail)
                     .font(.system(.callout, design: .monospaced))
                     .lineLimit(14)
