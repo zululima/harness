@@ -21,12 +21,14 @@ claude -p --input-format stream-json --output-format stream-json --verbose
   [--model <id>] [--effort <level>] [--permission-mode <mode>] [--chrome] [--resume <id>]
 ```
 
-It runs in the chat's folder with the PATH of a login shell. `--permission-prompt-tool stdio`
-makes Claude Code send each approval as a `control_request` of subtype `can_use_tool`, which the
-service stores, hands to the apps and answers with `allow` or `deny`. The MCP config names one
-server, `harnessd mcp-ask`, whose tool `ask` puts a question with options to the user through
-the service's `POST /ask`. A process idle for 30 minutes is stopped, and the next message starts
-it again with `--resume` and the conversation id Claude Code gave.
+It runs in the chat's folder with the PATH of a login shell and with `HARNESS_CHAT=1` in its
+environment, which every hook it runs inherits, so a hook can tell a Harness chat from any other
+Claude Code session. `--permission-prompt-tool stdio` makes Claude Code send each approval as a
+`control_request` of subtype `can_use_tool`, which the service stores, hands to the apps and
+answers with `allow` or `deny`. The MCP config names one server, `harnessd mcp-ask`, whose tool
+`ask` puts a question with options to the user through the service's `POST /ask`. A process idle
+for 30 minutes is stopped, and the next message starts it again with `--resume` and the
+conversation id Claude Code gave.
 
 The plan's weekly limits come from `/usage` sent to a short-lived process started with
 `--safe-mode --no-session-persistence --model haiku`, which answers without a model request.
@@ -104,6 +106,6 @@ comes from a subagent.
 
 - A service killed outright, with SIGKILL, leaves its Claude Code processes running until they
   end by themselves. A SIGTERM stops them first.
-- The user's Stop hooks run in a Harness chat as in any Claude Code session. Hooks written for
-  the Claude desktop app, such as one that asks for its next-step box, send a turn back for
-  something Harness does not have.
+- The user's hooks run in a Harness chat as in any Claude Code session. A hook written for the
+  Claude desktop app, such as a Stop hook that asks for its next-step box, sends a turn back for
+  something Harness does not have, unless the hook itself exits when `HARNESS_CHAT` is set.

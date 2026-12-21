@@ -64,7 +64,16 @@ pub fn install() -> i32 {
             escape(&exe)
         );
         let domain = format!("gui/{}", uid());
-        let _ = Command::new("launchctl").args(["bootout", &format!("{domain}/{LABEL}")]).output();
+        let target = format!("{domain}/{LABEL}");
+        let _ = Command::new("launchctl").args(["bootout", &target]).output();
+        // bootout returns while the old service is still stopping, and bootstrap fails until it is gone.
+        for _ in 0..300 {
+            let listed = Command::new("launchctl").args(["print", &target]).output();
+            if !listed.map(|o| o.status.success()).unwrap_or(false) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
         fs::write(&file, plist).is_ok() && run("launchctl", &["bootstrap", &domain, &file.to_string_lossy()])
     } else {
         let unit = format!(

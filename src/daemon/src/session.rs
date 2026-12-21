@@ -487,7 +487,8 @@ fn start(app: &Arc<App>, session: &Arc<Session>, inner: &mut Inner) -> Result<()
             cmd.env_remove(key);
         }
     }
-    cmd.env("PATH", &app.path).env("MCP_TOOL_TIMEOUT", "604800000");
+    // HARNESS_CHAT lets the user's hooks that were written for another app skip a Harness chat.
+    cmd.env("PATH", &app.path).env("MCP_TOOL_TIMEOUT", "604800000").env("HARNESS_CHAT", "1");
     cmd.current_dir(&meta.cwd).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
     let mut child = cmd.spawn().map_err(|e| format!("could not start {}: {e}", app.claude.display()))?;
 
