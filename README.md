@@ -12,7 +12,7 @@ and show the plan's weekly limits. The login stays in Claude Code.
 | The service, `harnessd`, in Rust | `src/daemon` | runs on macOS and Linux |
 | The Mac app, in Swift | `src/apple` | works |
 | The Linux app for KDE, in C++ and Qt 6 | `src/linux` | tested, not yet seen on a screen |
-| The iPhone app, a remote for the computers | `src/apple` | not started |
+| The iPhone app, a remote for the computers | `src/apple` | simulator only, not on a phone |
 
 [Installing](src/installing.md), [design](src/docs/design.md), [building](src/CLAUDE.md). The
 code is under [AGPL-3.0-or-later](LICENSE), the rest under [CC BY-SA 4.0](LICENSE-PROSE).

@@ -30,10 +30,12 @@ public struct RootView: View {
     }
 }
 
-struct LinkBanner: View {
+public struct LinkBanner: View {
     var link: Store.Link
 
-    var body: some View {
+    public init(link: Store.Link) { self.link = link }
+
+    public var body: some View {
         if link != .connected {
             HStack(spacing: 8) {
                 if link == .connecting { ProgressView().controlSize(.small) } else { Image(systemName: "bolt.horizontal.circle") }
@@ -89,10 +91,12 @@ struct Sidebar: View {
     }
 }
 
-struct SessionRow: View {
+public struct SessionRow: View {
     var session: SessionMeta
 
-    var body: some View {
+    public init(session: SessionMeta) { self.session = session }
+
+    public var body: some View {
         HStack(spacing: 8) {
             Group {
                 switch session.state {
@@ -149,39 +153,58 @@ struct UsageFooter: View {
     }
 }
 
+/// A chat's rows, the reply being written and, while Claude works, a line that says so.
+public struct TranscriptView: View {
+    var store: Store
+    var session: SessionMeta
+    @State private var shown = 300
+
+    public init(store: Store, session: SessionMeta) {
+        self.store = store
+        self.session = session
+    }
+
+    public var body: some View {
+        let transcript = store.transcript(session.id)
+        ScrollView {
+            // Not lazy: a lazy stack guesses the height of rows it has not drawn, and the
+            // guess left the end of a reopened chat, its approval buttons, out of reach.
+            VStack(alignment: .leading, spacing: 14) {
+                if transcript.rows.count > shown {
+                    #if os(macOS)
+                    Button("Show earlier messages") { shown += 300 }.buttonStyle(.link)
+                    #else
+                    Button("Show earlier messages") { shown += 300 }
+                    #endif
+                }
+                ForEach(transcript.rows.suffix(shown)) { row in
+                    RowView(row: row, store: store, session: session.id)
+                }
+                if !transcript.live.isEmpty {
+                    BlocksView(blocks: Markdown.parse(transcript.live), selectable: false)
+                } else if session.state == "running" {
+                    HStack(spacing: 8) {
+                        ProgressView().controlSize(.small)
+                        Text(transcript.thinking ? "Thinking" : "Working").foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .padding(18)
+            .frame(maxWidth: 860, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .defaultScrollAnchor(.bottom)
+    }
+}
+
 struct ChatView: View {
     var store: Store
     var session: SessionMeta
     @State private var draft = ""
-    @State private var shown = 300
 
     var body: some View {
-        let transcript = store.transcript(session.id)
         VStack(spacing: 0) {
-            ScrollView {
-                // Not lazy: a lazy stack guesses the height of rows it has not drawn, and the
-                // guess left the end of a reopened chat, its approval buttons, out of reach.
-                VStack(alignment: .leading, spacing: 14) {
-                    if transcript.rows.count > shown {
-                        Button("Show earlier messages") { shown += 300 }.buttonStyle(.link)
-                    }
-                    ForEach(transcript.rows.suffix(shown)) { row in
-                        RowView(row: row, store: store, session: session.id)
-                    }
-                    if !transcript.live.isEmpty {
-                        BlocksView(blocks: Markdown.parse(transcript.live), selectable: false)
-                    } else if session.state == "running" {
-                        HStack(spacing: 8) {
-                            ProgressView().controlSize(.small)
-                            Text(transcript.thinking ? "Thinking" : "Working").foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                .padding(18)
-                .frame(maxWidth: 860, alignment: .leading)
-                .frame(maxWidth: .infinity)
-            }
-            .defaultScrollAnchor(.bottom)
+            TranscriptView(store: store, session: session)
             VStack(spacing: 8) {
                 Composer(text: $draft, running: session.state != "idle") {
                     let text = draft
@@ -261,18 +284,32 @@ struct NewChatView: View {
     }
 }
 
-struct Composer: View {
+public struct Composer: View {
     @Binding var text: String
     var running: Bool
+    var prompt: String
+    var focusAtStart: Bool
     var send: () -> Void
     var stop: () -> Void
     @FocusState private var focused: Bool
 
+    public init(
+        text: Binding<String>, running: Bool, prompt: String = "Message Claude", focusAtStart: Bool = true,
+        send: @escaping () -> Void, stop: @escaping () -> Void
+    ) {
+        _text = text
+        self.running = running
+        self.prompt = prompt
+        self.focusAtStart = focusAtStart
+        self.send = send
+        self.stop = stop
+    }
+
     private var empty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
-    var body: some View {
+    public var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            TextField("Message Claude", text: $text, axis: .vertical)
+            TextField(prompt, text: $text, axis: .vertical)
                 .lineLimit(1...10)
                 .textFieldStyle(.plain)
                 .font(.body)
@@ -294,7 +331,7 @@ struct Composer: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
-        .onAppear { focused = true }
+        .onAppear { if focusAtStart { focused = true } }
     }
 }
 
@@ -306,10 +343,7 @@ struct OptionsBar: View {
     @Binding var chrome: Bool
     var folder: String?
 
-    private var efforts: [String] {
-        if model.isEmpty { return ["low", "medium", "high", "xhigh", "max"] }
-        return models.first { $0.id == model }?.efforts ?? []
-    }
+    private var efforts: [String] { Choices.efforts(for: model, in: models) }
 
     var body: some View {
         HStack(spacing: 6) {

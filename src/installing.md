@@ -3,7 +3,8 @@
 What installing Harness puts where on a Mac and on Linux, what it changes and how each part
 comes out again. A coding agent such as Claude Code can install or remove it from this page, in
 a clone of this repository. There is no release: the apps are built from the clone with the
-commands in [CLAUDE.md](CLAUDE.md). The iPhone has no app yet.
+commands in [CLAUDE.md](CLAUDE.md). The iPhone app builds and runs in the iOS Simulator; its
+install on a phone, and the route from the phone to the computers, are not worked out yet.
 
 ## What goes where on a Mac
 

@@ -19,6 +19,17 @@ Paths are given from the repository's root. `cargo` on the Mac needs
   -configuration Release -derivedDataPath build CODE_SIGN_STYLE=Manual
   CODE_SIGN_IDENTITY=<identity> DEVELOPMENT_TEAM=<team> build`. The identity and team stay out
   of the repository.
+- The iPhone app, for the iOS Simulator, which needs no signing: in `src/apple`, `xcodegen
+  generate`, then `xcodebuild -project Harness.xcodeproj -scheme HarnessPhone -destination
+  'platform=iOS Simulator,name=<simulator>' -derivedDataPath build build`. The scheme builds the
+  app, its widget extension `HarnessPhoneWidgets` with the Lock Screen button, and the window
+  tests.
+- The iPhone app's window tests, after `cargo build` in `src/daemon`:
+  `src/apple/scripts/phone-tests.sh <simulator name or UDID> [folder for pictures]`. It starts
+  a test copy of the service, types and taps through the app in the simulator with no window,
+  deletes its chats and stops that copy. One of the two tests runs a real chat on the Claude
+  plan, on the model haiku at low effort; `-only-testing:HarnessPhoneUITests/PhoneTests/<test>`
+  after the folder runs one test. The simulator stays booted: `xcrun simctl shutdown <UDID>`.
 - The icon: `swift src/apple/scripts/draw-icon.swift` rewrites every size. After it,
   `swift src/assets/make-images.swift` redraws the README banner and the social preview card.
   The Linux icon, `src/linux/app/io.github.zululima.harness.svg`, is written by hand from the
@@ -65,6 +76,7 @@ installs a service. A test that starts Claude Code stops only the processes it s
 
 - No part reads, stores or sends a login token. Claude Code keeps the login.
 - The service listens on 127.0.0.1 only, and every request but `/health` carries its token.
+  The iPhone app reaches a computer through a route to that address, never a wider one.
 - A change to the messages between the service and the apps goes into `docs/design.md` in the
   same commit.
 - The Linux app is laid out in `src/linux` as `models`, tested without a window, `views` in

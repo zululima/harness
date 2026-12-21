@@ -32,6 +32,7 @@ public final class Store {
 
     public func start() {
         guard runner == nil else { return }
+        link = .connecting
         runner = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
@@ -45,6 +46,7 @@ public final class Store {
         runner?.cancel()
         runner = nil
         connection?.close()
+        connection = nil
     }
 
     private func connect() async {
@@ -52,11 +54,13 @@ public final class Store {
             let connection = Connection(try await endpoint())
             self.connection = connection
             let reason = await connection.run { [weak self] message in self?.handle(message) }
+            // After a stop, a new start may already have put the next connection in place.
+            guard self.connection === connection else { return }
             link = .failed(reason)
+            self.connection = nil
         } catch {
             link = .failed(error.localizedDescription)
         }
-        connection = nil
     }
 
     public func session(_ id: String?) -> SessionMeta? {
@@ -163,16 +167,20 @@ public final class Store {
         await request("send", ["session": .string(id), "text": .string(text)])
     }
 
-    /// Starts a chat with its first message and puts it on screen.
-    public func create(cwd: String, model: String, effort: String, mode: String, chrome: Bool, text: String) async {
+    /// Starts a chat with its first message, puts it on screen and returns its id.
+    @discardableResult
+    public func create(
+        cwd: String, model: String, effort: String, mode: String, chrome: Bool, text: String
+    ) async -> String? {
         let fields: [String: JSON] = [
             "cwd": .string(cwd), "model": .string(model), "effort": .string(effort), "mode": .string(mode),
             "chrome": .bool(chrome),
         ]
-        guard let reply = await request("create", fields), let meta = SessionMeta(reply["session"]) else { return }
+        guard let reply = await request("create", fields), let meta = SessionMeta(reply["session"]) else { return nil }
         if session(meta.id) == nil { sessions.insert(meta, at: 0) }
         selected = meta.id
         await send(text, to: meta.id)
+        return meta.id
     }
 
     public func decide(_ ask: PermissionAsk, in id: String, allow: Bool, always: Bool = false) {

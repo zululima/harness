@@ -2,6 +2,7 @@ name: Harness
 options:
   bundleIdPrefix: io.github.zululima.harness
   deploymentTarget:
+    iOS: "18.0"
     macOS: "15.0"
   xcodeVersion: "27.0"
   createIntermediateGroups: true
@@ -37,6 +38,62 @@ targets:
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_HARDENED_RUNTIME: YES
+  HarnessPhone:
+    type: application
+    platform: iOS
+    sources:
+      - path: HarnessPhone
+        excludes:
+          - "*.plist"
+      - path: HarnessPhoneShared
+      - path: Harness/Assets.xcassets
+    dependencies:
+      - package: HarnessKit
+      - target: HarnessPhoneWidgets
+    settings:
+      base:
+        PRODUCT_NAME: HarnessPhone
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.zululima.harness.ios
+        GENERATE_INFOPLIST_FILE: YES
+        # A build setting gives no URL scheme, so the app adds this file's keys to its generated
+        # Info.plist.
+        INFOPLIST_FILE: HarnessPhone/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Harness
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Harness connects to the Harness service on your own computers, also when they are on this network.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+  # The Lock Screen button and widget, which iOS takes only from an extension.
+  HarnessPhoneWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: HarnessPhoneWidgets
+        excludes:
+          - "*.plist"
+      - path: HarnessPhoneShared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.zululima.harness.ios.widgets
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: HarnessPhoneWidgets/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Harness
+        TARGETED_DEVICE_FAMILY: "1"
+  HarnessPhoneUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: HarnessPhoneUITests
+    dependencies:
+      - target: HarnessPhone
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.zululima.harness.ios.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: HarnessPhone
+        TARGETED_DEVICE_FAMILY: "1"
 schemes:
   Harness:
     build:
@@ -48,3 +105,14 @@ schemes:
       config: Debug
       targets:
         - package: HarnessKit/HarnessKitTests
+  HarnessPhone:
+    build:
+      targets:
+        HarnessPhone: all
+        HarnessPhoneUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - HarnessPhoneUITests

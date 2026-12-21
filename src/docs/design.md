@@ -8,9 +8,9 @@
   in on the user's plan as it is in the terminal, and loads the user's settings, hooks, skills
   and MCP servers.
 - **The apps** hold no chat state of their own. They connect to the service over a WebSocket,
-  read a chat's stored events and follow the new ones. The Mac app is `src/apple/Harness`, and
-  the code it will share with the iPhone app is the Swift package `src/apple/HarnessKit`. The
-  Linux app for KDE is `src/linux`, in C++ and Qt 6 with Kirigami.
+  read a chat's stored events and follow the new ones. The Mac app is `src/apple/Harness`, the
+  iPhone app `src/apple/HarnessPhone`, and the code the two share is the Swift package
+  `src/apple/HarnessKit`. The Linux app for KDE is `src/linux`, in C++ and Qt 6 with Kirigami.
 
 ## How the service starts Claude Code
 
@@ -102,7 +102,37 @@ An event's `kind` is `user` (`{text}`), `claude` (a line Claude Code printed: `a
 `question_answer`, `state` or `notice`. A `claude` body whose `parent_tool_use_id` is not null
 comes from a subagent.
 
+## The iPhone app
+
+The iPhone app is a remote for the computers and runs nothing itself. It keeps a list of
+computers, each an entry with a name, an address, a port, whether the route is encrypted with
+TLS, and that computer's token. The entries are saved in the app's defaults and each token in
+the iPhone's keychain, readable only while the phone is unlocked and never part of a backup to
+another device. For each entry it opens the same WebSocket as the other apps,
+`ws://<address>:<port>/ws` or `wss://` with TLS, and only while the app is on screen.
+
+The service listens on 127.0.0.1 only, so the address of an entry is that of a route to the
+computer, such as a private network's proxy to port 47615, and never the service itself. Which
+route that is has not been decided, and the app does not depend on the choice. The service
+checks neither the `Host` nor the `Origin` header, so a proxy can pass a request on as it is.
+
+The app answers two links of the scheme `harness`:
+
+- `harness://search` opens the empty text field. What is typed there is sent with `create` as a
+  new chat, in the home folder the service's `hello` names unless another folder is picked, on
+  the computer picked last. The Lock Screen widget opens this link, and the control for the
+  Lock Screen, the Control Center and the Action button does the same through the app.
+- `harness://pair?name=<name>&host=<address>&port=<port>&tls=1&token=<token>` opens the form
+  for a new entry filled in, and nothing is saved before Save is tapped. `port` and `tls` may
+  be left out, for 47615 and no TLS. A link holds the token, so it is shown only where the phone
+  can read it, such as a QR code on the computer's own screen.
+
 ## Known gaps
+
+- The iPhone app follows a chat only while it is on screen: it sends no notification when a
+  turn ends or an approval waits, and it loads a chat's whole history when the chat is opened.
+- Every app of one computer shares that service's one token, so taking a lost phone's access
+  away means a new token for every app: delete the file `token` and restart the service.
 
 - A service killed outright, with SIGKILL, leaves its Claude Code processes running until they
   end by themselves. A SIGTERM stops them first.

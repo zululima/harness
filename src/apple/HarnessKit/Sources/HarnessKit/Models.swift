@@ -104,4 +104,9 @@ public enum Choices {
         ("", "Default mode"), ("manual", "Ask every time"), ("acceptEdits", "Accept edits"),
         ("auto", "Auto"), ("plan", "Plan"), ("bypassPermissions", "Bypass permissions"),
     ]
+
+    public static func efforts(for model: String, in models: [ModelInfo]) -> [String] {
+        if model.isEmpty { return ["low", "medium", "high", "xhigh", "max"] }
+        return models.first { $0.id == model }?.efforts ?? []
+    }
 }
